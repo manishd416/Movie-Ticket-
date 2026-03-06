@@ -237,6 +237,48 @@ def profile():
     return render_template('profile.html', user=user_info, bookings=user_bookings)
 
 
+@app.route('/update_profile', methods=['POST'])
+def update_profile():
+    if 'user' not in session:
+        return redirect(url_for('login'))
+
+    user_email = session['user']['email']
+
+    try:
+        # Gather all form data
+        update_data = {
+            'mobile': request.form.get('mobile', ''),
+            'first_name': request.form.get('first_name', ''),
+            'last_name': request.form.get('last_name', ''),
+            'birthday': request.form.get('birthday', ''),
+            'theme': request.form.get('theme', 'dark'),
+            'gender': request.form.get('gender', ''),
+            'married': request.form.get('married', '')
+        }
+
+        # Update user in database
+        result = users_collection.update_one(
+            {'email': user_email},
+            {'$set': update_data}
+        )
+
+        # Update session with new theme
+        session['user']['theme'] = update_data['theme']
+        session['user']['name'] = f"{update_data['first_name']} {update_data['last_name']}".strip() or session['user']['name']
+        session.modified = True
+
+        if result.modified_count > 0 or result.matched_count > 0:
+            flash('Profile updated successfully!', 'success')
+        else:
+            flash('No changes made to profile', 'info')
+
+    except Exception as e:
+        print(f"Error updating profile: {e}")
+        flash('Error updating profile', 'danger')
+
+    return redirect(url_for('profile'))
+
+
 # --- ADMIN ---
 
 @app.route('/admin')
